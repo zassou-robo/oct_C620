@@ -15,6 +15,7 @@ struct PidParameter
     PidGain gain;
     float min;
     float max;
+    float integral_limit;
 };
 
 class Pid
@@ -25,15 +26,12 @@ public:
     float calc(const float goal, const float actual, const float dt_sec)
     {
         float error = goal - actual;
-        // printf("error: %f\n", error);
         _integral += error * dt_sec;
+        if (_parameter.integral_limit > 0.0f) {
+            _integral = std::clamp(_integral, -_parameter.integral_limit, _parameter.integral_limit);
+        }
         float deriv = dt_sec == 0 ? 0 : (error - _pre_error) / dt_sec;
         float output = _parameter.gain.kp * error + _parameter.gain.ki * _integral + _parameter.gain.kd * deriv;
-        // printf("param: %f, %f, %f\n", _parameter.gain.kp * error, _parameter.gain.ki * _integral, _parameter.gain.kd * deriv);
-        // printf("param: %f\n", _parameter.gain.kp * error + _parameter.gain.ki * _integral + _parameter.gain.kd * deriv);
-
-        // printf("output: %f\n", output);
-
         output = std::clamp(output, _parameter.min, _parameter.max);
         _pre_error = error;
         return output;
@@ -54,6 +52,11 @@ public:
     {
         _parameter.max = max;
         _parameter.min = min;
+    }
+
+    void set_integral_limit(const float limit)
+    {
+        _parameter.integral_limit = limit;
     }
 
 private:
